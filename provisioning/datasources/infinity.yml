@@ -1,0 +1,11 @@
+apiVersion: 1
+
+datasources:
+  - name: Infinity
+    type: yesoreyeram-infinity-datasource  
+    uid: infinity_excel
+    jsonData:
+      tlsSkipVerify: true  
+    secureJsonData: {}
+    version: 1
+    editable: false

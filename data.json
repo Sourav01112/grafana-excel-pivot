@@ -1,0 +1,218 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_INFINITY",
+      "label": "Infinity",
+      "description": "",
+      "type": "datasource",
+      "pluginId": "yesoreyeram-infinity-datasource",
+      "pluginName": "Infinity"
+    }
+  ],
+  "title": "Power BI-like Excel Dashboard (Zero Maintenance)",
+  "uid": "pbi-excel-zero-maintenance",
+  "style": "light",
+  "timezone": "",
+  "editable": true,
+  "hideControls": false,
+  "refresh": "30s",
+  "schemaVersion": 38,
+  "version": 1,
+  "panels": [
+    {
+      "type": "row",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "title": "Slicers"
+    },
+    {
+      "type": "stat",
+      "title": "Total Revenue",
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 1 },
+      "datasource": "${DS_INFINITY}",
+      "targets": [{ "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currency",
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "#299c46", "value": null }]
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["sum"],
+          "fields": "/^Revenue$/"
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Total Cost",
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 1 },
+      "datasource": "${DS_INFINITY}",
+      "targets": [{ "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currency",
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "#d44a3a", "value": null }]
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["sum"],
+          "fields": "/^Cost$/"
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Profit",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 1 },
+      "datasource": "${DS_INFINITY}",
+      "targets": [{ "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "currency" } },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["sum"],
+          "fields": ""
+        }
+      },
+      "transformations": [
+        {
+          "id": "calculateField",
+          "options": {
+            "alias": "Profit",
+            "binary": {
+              "left": "Revenue",
+              "operator": "-",
+              "right": "Cost"
+            },
+            "mode": "binary",
+            "reduce": { "reducer": "sum" }
+          }
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Dynamic Pivot Matrix (like Power BI)",
+      "gridPos": { "h": 12, "w": 24, "x": 0, "y": 6 },
+      "datasource": "${DS_INFINITY}",
+      "targets": [{ "refId": "A" }],
+      "transformations": [
+        { "id": "filterFieldsByName", "options": { "include": { "names": ["$row_dim", "$col_dim", "$measure"] } } },
+        { "id": "groupingToMatrix", "options": { "rowField": "$row_dim", "columnField": "$col_dim", "valueField": "$measure", "emptyValueText": "0" } },
+        { "id": "organize", "options": { "excludeByName": { "Time": true } } }
+      ],
+      "options": { "showHeader": true },
+      "fieldConfig": { "defaults": { "unit": "currency", "custom": { "align": "auto" } } }
+    },
+    {
+      "type": "barchart",
+      "title": "Revenue by $bar_dim",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 18 },
+      "datasource": "${DS_INFINITY}",
+      "targets": [{ "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "currency" } },
+      "transformations": [
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "$bar_dim": { "aggregations": ["lastNotNull"] },
+              "$measure": { "aggregations": ["sum"] }
+            }
+          }
+        },
+        { "id": "sortBy", "options": { "sort": [{ "field": "$measure (sum)", "desc": true }] } }
+      ]
+    },
+    {
+      "type": "piechart",
+      "title": "$measure by Region",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 18 },
+      "datasource": "${DS_INFINITY}",
+      "targets": [{ "refId": "A" }],
+      "options": { "pieType": "donut", "legend": { "displayMode": "right" } },
+      "transformations": [
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "Region": { "aggregations": ["lastNotNull"] },
+              "$measure": { "aggregations": ["sum"] }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "excel_url",
+        "type": "constant",
+        "label": "Excel / Google Sheets URL",
+        "current": {
+          "text": "https://docs.google.com/spreadsheets/d/1m-qQFVsgRDF3/export?format=xlsx",
+          "value": "https://docs.google.com/spreadsheets/d/1m-qQFVsgRDF3/export?format=xlsx"
+        },
+        "hide": 0
+      },
+      {
+        "name": "row_dim",
+        "label": "Row Dimension",
+        "type": "query",
+        "datasource": "${DS_INFINITY}",
+        "query": "excel | url=${excel_url} | sheet=Sheet1 | columns | type=text",
+        "refresh": 1,
+        "current": { "text": "Region", "value": "Region" }
+      },
+      {
+        "name": "col_dim",
+        "label": "Column Dimension",
+        "type": "query",
+        "datasource": "${DS_INFINITY}",
+        "query": "excel | url=${excel_url} | sheet=Sheet1 | columns | type=text",
+        "refresh": 1,
+        "current": { "text": "Category", "value": "Category" }
+      },
+      {
+        "name": "measure",
+        "label": "Measure",
+        "type": "query",
+        "datasource": "${DS_INFINITY}",
+        "query": "excel | url=${excel_url} | sheet=Sheet1 | columns | type=number",
+        "refresh": 1,
+        "current": { "text": "Revenue", "value": "Revenue" }
+      },
+      {
+        "name": "bar_dim",
+        "label": "Bar Chart Breakdown",
+        "type": "query",
+        "datasource": "${DS_INFINITY}",
+        "query": "excel | url=${excel_url} | sheet=Sheet1 | columns | type=text",
+        "current": { "text": "Product Name", "value": "Product Name" }
+      }
+    ]
+  },
+  "timepicker": { "refresh_intervals": ["30s","1m","5m"] },
+  "targets": [
+    {
+      "datasource": "${DS_INFINITY}",
+      "refId": "A",
+      "type": "excel",
+      "url": "${excel_url}",
+      "format": "table",
+      "sheet": "Sheet1"
+    }
+  ]
+}
